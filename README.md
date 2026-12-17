@@ -1,1 +1,102 @@
-"# ex1to6-ss7-md4" 
+# Hệ thống Quản lý Y tế — Spring Cloud Config (Bài tập 1 – 6)
+
+Repository chứa kho cấu hình tập trung (`medical-config-repo/`) và 4 dịch vụ Spring Boot (Gradle, Java 21):
+
+- `medical-config-repo/`: Kho cấu hình tập trung lưu trên nhánh `main` của repository này:
+  - `patient-service.properties` (cấu hình mặc định: cổng `8081`, Eureka, PostgreSQL với mật khẩu `{cipher}`, `message`, `app.welcome`, Actuator `refresh`)
+  - `patient-service-dev.properties` (profile `dev`: cổng `8081`, MySQL)
+  - `patient-service-prod.properties` (profile `prod`: cổng `8082`, PostgreSQL)
+  - `discovery-server.properties` (Eureka Server: cổng `8761`)
+  - `api-gateway.properties` (API Gateway: cổng `8080`, route `/api/v1/patients/**` -> `lb://patient-service`)
+- `config-server/`: Spring Cloud Config Server (cổng `8888`), đọc cấu hình trực tiếp từ GitHub repository này (`search-paths=medical-config-repo`, `default-label=main`).
+- `discovery-server/`: Eureka Discovery Server (cổng `8761`).
+- `patient-service/`: Config Client + Spring Data JPA + Actuator `@RefreshScope` (`/api/v1/patients`, `/welcome`).
+- `api-gateway/`: Spring Cloud Gateway (cổng `8080`).
+
+---
+
+## 1. Khởi động Config Server và kiểm tra `/patient-service/default`
+
+```powershell
+cd config-server
+.\gradlew.bat bootRun
+```
+
+> Lưu ý trên macOS/Linux dùng `./gradlew bootRun`.
+
+Sau khi khởi động thành công trên cổng `8888`, mở trình duyệt hoặc gọi `curl`:
+
+```bash
+curl http://localhost:8888/patient-service/default
+```
+
+Kết quả JSON mong đợi:
+
+```json
+{
+  "name": "patient-service",
+  "profiles": ["default"],
+  "label": null,
+  "version": "<commit-sha>",
+  "state": "",
+  "propertySources": [
+    {
+      "name": "https://github.com/DinhPhat1401/ex1to6-ss7-md4.git/medical-config-repo/patient-service.properties",
+      "source": {
+        "server.port": "8081",
+        "eureka.client.service-url.defaultZone": "http://localhost:8761/eureka/",
+        "message": "Chao mung den voi Patient Service tu Config Server",
+        "app.welcome": "Chào mừng tới BV RikkeiEducation",
+        "management.endpoints.web.exposure.include": "refresh",
+        "spring.datasource.url": "jdbc:postgresql://localhost:5432/patient_db",
+        "spring.datasource.username": "postgres",
+        "spring.datasource.password": "123456",
+        "spring.jpa.hibernate.ddl-auto": "update"
+      }
+    }
+  ]
+}
+```
+
+Kiểm tra các profile và service khác trên Config Server:
+- `http://localhost:8888/patient-service/dev`
+- `http://localhost:8888/patient-service/prod`
+- `http://localhost:8888/discovery-server/default`
+- `http://localhost:8888/api-gateway/default`
+
+---
+
+## 2. Thứ tự khởi chạy toàn hệ thống (Bài 6)
+
+1. **Config Server (`8888`)**: `cd config-server && .\gradlew.bat bootRun`
+2. **Discovery Server (`8761`)**: `cd discovery-server && .\gradlew.bat bootRun`
+3. **Patient Service (`8081`)**: `cd patient-service && .\gradlew.bat bootRun`
+   - Chạy profile `dev` (`8081` - MySQL): `.\gradlew.bat bootRun --args="--spring.profiles.active=dev"`
+   - Chạy profile `prod` (`8082` - PostgreSQL): `.\gradlew.bat bootRun --args="--spring.profiles.active=prod"`
+4. **API Gateway (`8080`)**: `cd api-gateway && .\gradlew.bat bootRun`
+
+Kiểm tra:
+- Eureka Dashboard: `http://localhost:8761` (`API-GATEWAY` và `PATIENT-SERVICE` trạng thái `UP`).
+- Thêm mới bệnh nhân qua Gateway:
+  ```bash
+  curl -X POST http://localhost:8080/api/v1/patients \
+    -H "Content-Type: application/json" \
+    -d '{"fullName":"Nguyen Van A","phone":"0901234567","medicalHistory":"Kham tong quat"}'
+  ```
+- Refresh cấu hình động không cần khởi động lại (`@RefreshScope`):
+  ```bash
+  curl -X POST http://localhost:8081/actuator/refresh
+  curl http://localhost:8081/welcome
+  ```
+
+---
+
+## 3. Lưu ý bảo mật về `encrypt.key`
+
+Trong `config-server/src/main/resources/application.properties`, cấu hình:
+
+```properties
+encrypt.key=${ENCRYPT_KEY:MEDICAL_KEY_SECRET_2026}
+```
+
+Giá trị mặc định `MEDICAL_KEY_SECRET_2026` chỉ là **khóa demo phục vụ bài tập mã hóa `{cipher}`** để chấm bài có thể chạy ngay. Trong môi trường thực tế (production), tuyệt đối không lưu khóa bí mật trong repository mà phải truyền qua biến môi trường `ENCRYPT_KEY` hoặc hệ thống quản lý bí mật (Vault / KMS).
