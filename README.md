@@ -180,3 +180,13 @@ INFO com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection 
 INFO org.hibernate.orm.connections.pooling    : Database JDBC URL [jdbc:postgresql://localhost:5432/patient_db]
 INFO o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8082 (http) with context path '/'
 ```
+
+### Minh chứng Eureka Dashboard (`http://localhost:8761/eureka/apps`)
+```text
+API-GATEWAY     -> UP (port 8080)
+PATIENT-SERVICE -> UP (port 8081)
+```
+
+### Minh chứng thử thách đổi mật khẩu PostgreSQL trên Git + Actuator `/actuator/refresh`
+1. Mã hóa mật khẩu mới qua `POST http://localhost:8888/encrypt`, cập nhật `spring.datasource.password={cipher}...` trong `medical-config-repo/patient-service.properties` rồi `git add` & `git commit` (& `git push`).
+2. Gọi `curl -X POST http://localhost:8081/actuator/refresh` → `patient-service` nạp lại cấu hình mới từ Config Server mà không cần khởi động lại.
