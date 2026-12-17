@@ -91,15 +91,34 @@ Kiểm tra:
 
 ---
 
-## 3. Lưu ý bảo mật về `encrypt.key`
+## 3. Bảo mật khóa mã hóa `encrypt.key` và minh chứng `{cipher}` (Bài 5)
 
-Trong `config-server/src/main/resources/application.properties`, cấu hình:
+Trong `config-server/src/main/resources/application.properties`, khóa mã hóa **không được hardcode** mà đọc từ biến môi trường:
 
 ```properties
-encrypt.key=${ENCRYPT_KEY:MEDICAL_KEY_SECRET_2026}
+encrypt.key=${ENCRYPT_KEY}
 ```
 
-Giá trị mặc định `MEDICAL_KEY_SECRET_2026` chỉ là **khóa demo phục vụ bài tập mã hóa `{cipher}`** để chấm bài có thể chạy ngay. Trong môi trường thực tế (production), tuyệt đối không lưu khóa bí mật trong repository mà phải truyền qua biến môi trường `ENCRYPT_KEY` hoặc hệ thống quản lý bí mật (Vault / KMS).
+Khi chạy `config-server`, truyền khóa bí mật từ bên ngoài repository:
+
+```powershell
+# PowerShell
+$env:ENCRYPT_KEY="MEDICAL_KEY_SECRET_2026"
+cd config-server
+.\gradlew.bat bootRun
+```
+
+### Minh chứng mã hóa & giải mã mật khẩu PostgreSQL (`123456`)
+1. Gọi API mã hóa trên Config Server:
+   ```powershell
+   curl.exe -X POST http://localhost:8888/encrypt -d "123456"
+   # Kết quả: b83142fe3ad68436d59d9ce5d2dc51a8e0cf44a143a84f2453300898fe032a7c
+   ```
+2. Lưu vào `medical-config-repo/patient-service.properties` dưới dạng `{cipher}` (không lưu plaintext `123456` trên Git):
+   ```properties
+   spring.datasource.password={cipher}b83142fe3ad68436d59d9ce5d2dc51a8e0cf44a143a84f2453300898fe032a7c
+   ```
+3. Kiểm tra `GET http://localhost:8888/patient-service/default` → Config Server tự giải mã và trả về `"spring.datasource.password": "123456"` cho `patient-service` kết nối PostgreSQL thành công.
 
 ---
 
