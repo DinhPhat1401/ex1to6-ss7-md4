@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/welcome")
 public class WelcomeController {
 
-    @Value("${app.welcome}")
+    @Value("${app.welcome:Chào mừng tới BV RikkeiAcademy}")
     private String welcome;
 
     @GetMapping

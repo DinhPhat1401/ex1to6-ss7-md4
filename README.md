@@ -123,8 +123,21 @@ INFO c.e.p.PatientServiceApplication          : Started PatientServiceApplicatio
 
 ### Log Refresh cấu hình động không cần khởi động lại (`POST /actuator/refresh`)
 ```text
+# 1. Trước khi refresh (PID 1404)
+GET http://localhost:8081/welcome
+-> Chào mừng tới BV RikkeiAcademy
+
+# 2. Cập nhật app.welcome trong medical-config-repo/patient-service.properties -> git commit
+# 3. Kích hoạt refresh (cùng PID 1404, không khởi động lại)
+POST http://localhost:8081/actuator/refresh
+-> ["config.client.version", "app.welcome"]
+
 INFO o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://localhost:8888
 INFO o.s.cloud.endpoint.RefreshEndpoint       : Refreshed keys : [config.client.version, app.welcome]
+
+# 4. Sau khi refresh (cùng PID 1404, uptime giữ nguyên)
+GET http://localhost:8081/welcome
+-> Chào mừng tới BV RikkeiEducation
 ```
 
 ### Kết quả gọi API qua API Gateway (`POST http://localhost:8080/api/v1/patients`)
