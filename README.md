@@ -100,3 +100,39 @@ encrypt.key=${ENCRYPT_KEY:MEDICAL_KEY_SECRET_2026}
 ```
 
 Giá trị mặc định `MEDICAL_KEY_SECRET_2026` chỉ là **khóa demo phục vụ bài tập mã hóa `{cipher}`** để chấm bài có thể chạy ngay. Trong môi trường thực tế (production), tuyệt đối không lưu khóa bí mật trong repository mà phải truyền qua biến môi trường `ENCRYPT_KEY` hoặc hệ thống quản lý bí mật (Vault / KMS).
+
+---
+
+## 4. Minh chứng kết quả chạy thực tế
+
+### Log `patient-service` lấy cấu hình từ Config Server và kết nối PostgreSQL
+```text
+INFO o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://localhost:8888
+INFO o.s.c.c.c.ConfigServerConfigDataLoader   : Located environment: name=patient-service, profiles=[default], label=null, version=a287c6d1c24f4dd75f2c5fe3781ded6d03bafbe6, state=
+INFO o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8081 (http)
+INFO com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+INFO com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection
+INFO org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+    Database JDBC URL [jdbc:postgresql://localhost:5432/patient_db]
+    Database driver: PostgreSQL JDBC Driver
+    Database dialect: PostgreSQLDialect
+    Database version: 18.4
+INFO o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8081 (http) with context path '/'
+INFO c.e.p.PatientServiceApplication          : Started PatientServiceApplication in 4.616 seconds
+```
+
+### Log Refresh cấu hình động không cần khởi động lại (`POST /actuator/refresh`)
+```text
+INFO o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://localhost:8888
+INFO o.s.cloud.endpoint.RefreshEndpoint       : Refreshed keys : [config.client.version, app.welcome]
+```
+
+### Kết quả gọi API qua API Gateway (`POST http://localhost:8080/api/v1/patients`)
+```json
+{
+  "id": 1,
+  "fullName": "Nguyen Van A",
+  "phone": "0901234567",
+  "medicalHistory": "Kham tong quat"
+}
+```
