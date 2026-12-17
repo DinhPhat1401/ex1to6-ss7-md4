@@ -136,3 +136,15 @@ INFO o.s.cloud.endpoint.RefreshEndpoint       : Refreshed keys : [config.client.
   "medicalHistory": "Kham tong quat"
 }
 ```
+
+### Kết quả kiểm tra Profile `dev` & `prod` trên Config Server
+- `GET http://localhost:8888/patient-service/dev` → trả về `patient-service-dev.properties` (`server.port=8081`, `jdbc:mysql://localhost:3306/patient_db`, `com.mysql.cj.jdbc.Driver`).
+- `GET http://localhost:8888/patient-service/prod` → trả về `patient-service-prod.properties` (`server.port=8082`, `jdbc:postgresql://localhost:5432/patient_db`, `org.postgresql.Driver`).
+
+### Log `patient-service` chạy Profile `prod` (cổng `8082` – PostgreSQL)
+```text
+INFO o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8082 (http)
+INFO com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection
+INFO org.hibernate.orm.connections.pooling    : Database JDBC URL [jdbc:postgresql://localhost:5432/patient_db]
+INFO o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8082 (http) with context path '/'
+```
